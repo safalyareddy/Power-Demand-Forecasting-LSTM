@@ -6,7 +6,7 @@ from src.config import MODEL_DIR, MODEL_FILE, REPORTS_DIR, SCALER_FILE, TARGET_C
 from src.data import load_clean
 from src.evaluate import forecast_test_period, summarize
 from src.model import load_artifacts, predict
-from src.sequences import chronological_split
+from src.split import chronological_split
 from src.train import train
 
 

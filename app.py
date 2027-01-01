@@ -1,5 +1,7 @@
 """Streamlit application. Run with: streamlit run app.py"""
 
+import logging
+
 import pandas as pd
 import streamlit as st
 
@@ -7,27 +9,38 @@ from src.charts import forecast_chart, history_chart, performance_chart
 from src.config import DATE_COL, IMPUTED_COL, REPORTS_DIR, TARGET_COL, WINDOW_SIZE
 from src.data import load_clean
 from src.forecasting import forecast_day, forecast_range
-from src.model import load_artifacts, predict
-from src.sequences import chronological_split
+from src.inference import Forecaster
+from src.split import chronological_split
 
 RECENT_DAYS = 60
+LOAD_ERRORS = (OSError, ValueError, KeyError)  # missing, unreadable or damaged files
 RANGES = {"1 year": 365, "3 years": 3 * 365, "All": None}
 
 
-@st.cache_data(show_spinner="Loading data")
+# Cached once per server process and shared by all sessions. cache_data returns a copy
+# to each caller; the cached Forecaster is read-only. Failed loads are not cached, so the
+# app recovers once a file is restored.
+@st.cache_data(show_spinner=False)
 def get_data() -> pd.DataFrame:
     return load_clean()
 
 
-@st.cache_resource(show_spinner="Loading model")
-def get_model():
-    return load_artifacts()
+@st.cache_resource(show_spinner=False)
+def get_forecaster() -> Forecaster:
+    return Forecaster()
 
 
-@st.cache_data
+@st.cache_data(show_spinner=False)
 def get_reports() -> tuple[pd.DataFrame, pd.DataFrame]:
-    predictions = pd.read_csv(REPORTS_DIR / "test_predictions.csv", parse_dates=[DATE_COL])
+    columns = [DATE_COL, "Actual", "LSTM", "Fully Observed"]
+    predictions = pd.read_csv(REPORTS_DIR / "test_predictions.csv", usecols=columns, parse_dates=[DATE_COL])
     return pd.read_csv(REPORTS_DIR / "metrics.csv"), predictions
+
+
+def show_failure(message: str) -> None:
+    """Tell the visitor what is unavailable and keep the details in the server log."""
+    logging.getLogger(__name__).exception(message)
+    st.error(f"{message} Please try again later.")
 
 
 def units(value: float) -> str:
@@ -57,7 +70,11 @@ def forecast_tab(df: pd.DataFrame, mode: str) -> None:
         st.info("Choose a date to see its forecast.")
         return
 
-    result = forecast_day(df, pd.Timestamp(chosen), lambda windows: predict(*get_model(), windows))
+    try:
+        result = forecast_day(df, pd.Timestamp(chosen), get_forecaster().predict)
+    except LOAD_ERRORS:
+        show_failure("The forecasting model is unavailable.")
+        return
 
     st.subheader(f"{result.date:%A, %d %B %Y}")
     left, middle, right = st.columns(3)
@@ -99,8 +116,12 @@ def forecast_tab(df: pd.DataFrame, mode: str) -> None:
 
 
 def performance_tab(mode: str) -> None:
-    metrics, predictions = get_reports()
-    days = metrics.groupby("Scope")["Days"].first()
+    try:
+        metrics, predictions = get_reports()
+        days = metrics.groupby("Scope")["Days"].first()
+    except LOAD_ERRORS:
+        show_failure("The evaluation results are unavailable.")
+        return
     labels = {"observed": f"Real data only ({days['observed']} days)", "all": f"All test days ({days['all']})"}
     scope = st.radio(
         "Test days",
@@ -161,7 +182,11 @@ def main() -> None:
         f"using only the previous {WINDOW_SIZE} days of consumption. Values are in million units "
         "(1 MU = 1 GWh)."
     )
-    df = get_data()
+    try:
+        df = get_data()
+    except LOAD_ERRORS:
+        show_failure("The dataset is unavailable.")
+        st.stop()
     forecast, performance, history = st.tabs(["Forecast", "Model performance", "Historical data"])
     with forecast:
         forecast_tab(df, mode)

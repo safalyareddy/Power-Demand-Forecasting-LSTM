@@ -1,9 +1,19 @@
 import datetime as dt
 
 import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from src.config import ROOT
+
+
+@pytest.fixture(autouse=True)
+def clear_caches():
+    st.cache_data.clear()
+    st.cache_resource.clear()
+    yield
+    st.cache_data.clear()
+    st.cache_resource.clear()
 
 
 @pytest.fixture
@@ -49,3 +59,36 @@ def test_view_options_work(app, radio, value):
     app.radio[radio].set_value(value).run()
     assert not app.exception
     assert app.radio[radio].value == value
+
+
+def run_with(monkeypatch, target, value):
+    with monkeypatch.context() as patch:
+        patch.setattr(target, value)
+        at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()
+    assert not at.exception
+    return at
+
+
+def test_missing_model_keeps_the_other_views_and_recovers(monkeypatch):
+    at = run_with(monkeypatch, "src.inference.MODEL_FILE", "absent.keras")
+    assert [error.value for error in at.error] == [
+        "The forecasting model is unavailable. Please try again later."
+    ]
+    assert len(at.radio) == 2  # performance and history still render
+    at.run()  # the file is back: the failure was not cached
+    assert not at.error
+    assert "LSTM forecast" in metrics(at)
+
+
+def test_missing_reports_keep_the_forecast(monkeypatch, tmp_path):
+    at = run_with(monkeypatch, "src.config.REPORTS_DIR", tmp_path)
+    assert "evaluation results are unavailable" in at.error[0].value
+    assert "LSTM forecast" in metrics(at)
+
+
+def test_damaged_dataset_shows_one_message(monkeypatch):
+    def fail():
+        raise ValueError("damaged")
+
+    at = run_with(monkeypatch, "src.data.load_clean", fail)
+    assert [error.value for error in at.error] == ["The dataset is unavailable. Please try again later."]

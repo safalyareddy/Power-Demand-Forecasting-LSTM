@@ -4,7 +4,6 @@ import pytest
 from src.config import MODEL_DIR, SCALER_FILE, TARGET_COL
 from src.data import load_clean
 from src.sequences import (
-    chronological_split,
     fit_scaler,
     fully_observed,
     load_scaler,
@@ -14,6 +13,7 @@ from src.sequences import (
     target_indices,
     unscale,
 )
+from src.split import chronological_split
 
 
 def test_split_is_chronological_and_complete():

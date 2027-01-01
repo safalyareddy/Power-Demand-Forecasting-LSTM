@@ -15,7 +15,8 @@ import pandas as pd
 
 from src.config import IMPUTED_COL, REPORTS_DIR, TARGET_COL
 from src.data import load_clean
-from src.sequences import chronological_split, fully_observed, make_sequences, target_indices
+from src.sequences import fully_observed, make_sequences, target_indices
+from src.split import chronological_split
 
 
 def _run(job: tuple[int, int, int]) -> dict:
