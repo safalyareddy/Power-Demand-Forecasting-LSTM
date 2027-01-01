@@ -1,0 +1,7 @@
+Scope,Days,Model,MAE,RMSE,MAPE
+observed,635,LSTM,92.1583,118.9518,2.0906
+observed,635,Persistence (1-day),93.2628,120.6888,2.1246
+observed,635,Seasonal naive (7-day),169.6843,219.0963,3.8454
+all,858,LSTM,80.4997,110.335,1.8347
+all,858,Persistence (1-day),78.7841,109.3507,1.7999
+all,858,Seasonal naive (7-day),161.5717,221.4651,3.7006
