@@ -22,7 +22,8 @@ from src.config import DATE_COL, IMPUTED_COL, MODEL_DIR, REPORTS_DIR, TARGET_COL
 from src.data import load_clean
 from src.metrics import naive_forecast, regression_metrics
 from src.model import load_artifacts, predict
-from src.sequences import chronological_split, fully_observed, make_sequences, target_indices
+from src.sequences import fully_observed, make_sequences, target_indices
+from src.split import chronological_split
 
 FORECASTS = {
     "LSTM": "LSTM",

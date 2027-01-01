@@ -1,0 +1,10 @@
+[theme]
+primaryColor = "#257de0"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+# Visitors see a short message; full tracebacks stay in the server log.
+showErrorDetails = "none"
+toolbarMode = "viewer"

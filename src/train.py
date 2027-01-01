@@ -13,13 +13,13 @@ from src.config import BATCH_SIZE, EPOCHS, MODEL_FILE, PATIENCE, ROOT, SCALER_FI
 from src.data import load_clean
 from src.model import build_model
 from src.sequences import (
-    chronological_split,
     fit_scaler,
     make_sequences,
     save_scaler,
     scale,
     target_indices,
 )
+from src.split import chronological_split
 
 
 def train(values, split, window: int = WINDOW_SIZE, seed: int = 42, epochs: int = EPOCHS):
