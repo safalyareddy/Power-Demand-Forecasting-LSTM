@@ -1,0 +1,6 @@
+# Adds what is needed to preprocess, train and evaluate (Python 3.12 or 3.13)
+-r requirements.txt
+keras==3.15.1
+matplotlib==3.11.2
+scikit-learn==1.10.0
+tensorflow==2.22.1
