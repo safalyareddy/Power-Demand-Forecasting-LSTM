@@ -12,3 +12,12 @@ FIGURES_DIR = REPORTS_DIR / "figures"
 DATE_COL = "Dates"
 TARGET_COL = "Total Consumption"
 IMPUTED_COL = "Is Imputed"
+
+MODEL_DIR = ROOT / "models" / "final"
+MODEL_FILE = "lstm_energy_final.keras"
+SCALER_FILE = "scaler.json"
+
+WINDOW_SIZE = 14
+BATCH_SIZE = 32
+EPOCHS = 100
+PATIENCE = 10
